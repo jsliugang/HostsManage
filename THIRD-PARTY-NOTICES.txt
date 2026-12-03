@@ -1,0 +1,33 @@
+HostsManage - Third-Party Notices
+=================================
+
+win-acme 2.2.9.1
+----------------
+Project: https://github.com/win-acme/win-acme
+License: Apache License 2.0
+The program directory contains win-acme (wacs.exe) and the following
+official DNS validation plugins:
+  - Cloudflare
+  - Alibaba Cloud (Aliyun)
+  - Tencent Cloud (DNSPod)
+  - GoDaddy
+
+win-acme is used as the ACME client for Let's Encrypt DNS-01 validation.
+Its license and source are available at the project URL above.
+
+Let's Encrypt
+-------------
+Service: https://letsencrypt.org/
+Let's Encrypt is a free, automated, and open certificate authority.
+Use of the service is subject to the Let's Encrypt Subscriber Agreement
+and rate limits.
+
+Huawei Cloud DNS helper
+-----------------------
+The file tools\win-acme\scripts\huawei-dns.ps1 is provided by the
+HostsManage project to bridge win-acme's DNS script validation plugin
+to the Huawei Cloud DNS API. It is not part of win-acme.
+
+The certificate automation in this application is provided as-is.
+Always test with the Let's Encrypt Staging environment first and keep
+independent backups of production certificates and private keys.

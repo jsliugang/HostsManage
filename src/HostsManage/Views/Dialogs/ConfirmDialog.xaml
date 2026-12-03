@@ -1,0 +1,43 @@
+<Window x:Class="HostsManage.Views.Dialogs.ConfirmDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="480" SizeToContent="Height" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Style="{StaticResource HmDialogWindow}"
+        Title="HostsManage">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="44" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="IconBox" Width="38" Height="38" CornerRadius="11" Background="{StaticResource HmWarningBgBrush}"
+                    VerticalAlignment="Top">
+                <TextBlock x:Name="IconText" Text="&#xE7BA;" FontFamily="{StaticResource HmIconFont}" FontSize="16"
+                           Foreground="{StaticResource HmWarningBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                <TextBlock x:Name="TitleText" Text="确认操作" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource HmInkBrush}" />
+                <TextBlock Text="请确认是否继续" Style="{StaticResource HmCaptionText}" Margin="0,3,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Background="White" BorderBrush="{StaticResource HmBorderBrush}" BorderThickness="1"
+                CornerRadius="12" Padding="16,14" Margin="0,18,0,0">
+            <TextBlock x:Name="MessageText" Text="确认信息" FontSize="12.5" Foreground="#334155" TextWrapping="Wrap" LineHeight="21" />
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="CancelButton" Content="取消" Style="{StaticResource HmSecondaryButton}" MinWidth="84"
+                    Click="OnCancelClick" IsCancel="True" />
+            <Button x:Name="ConfirmButton" Content="确定" Style="{StaticResource HmPrimaryButton}" MinWidth="96"
+                    Margin="8,0,0,0" Click="OnConfirmClick" IsDefault="True" />
+        </StackPanel>
+    </Grid>
+</Window>

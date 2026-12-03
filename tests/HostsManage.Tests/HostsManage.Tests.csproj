@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!--
+      使用轻量级控制台测试运行器而不是 VSTest testhost：
+      在受限桌面/沙箱环境中 testhost 的命名管道可能不可用。
+      测试方法仍然使用 xUnit 断言，可直接 F5 或 dotnet run 运行。
+    -->
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\HostsManage\HostsManage.csproj" />
+  </ItemGroup>
+
+</Project>

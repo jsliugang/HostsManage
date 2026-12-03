@@ -1,0 +1,1601 @@
+{
+  "categories": [
+    {
+      "id": "commands",
+      "title": "常用命令说明",
+      "description": "启动、检查、重载、日志、排错和 Windows/Docker 常用命令。",
+      "articles": [
+        {
+          "id": "cmd-start-stop",
+          "title": "启动、停止、重载与重开日志",
+          "summary": "最常用的 Nginx 生命周期命令，以及优雅停止和平滑重载的区别。",
+          "tags": [
+            "启动",
+            "停止",
+            "reload"
+          ],
+          "sections": [
+            {
+              "heading": "启动和停止",
+              "body": "启动后 Nginx 由 master 进程管理 worker。修改配置后优先使用 reload，而不是 stop 再启动，可以避免连接中断。",
+              "code": "# 启动 Nginx（Windows 下先进入 nginx.exe 所在目录）\nnginx\n\n# 优雅停止：等待正在处理的请求结束后退出\nnginx -s quit\n\n# 立即停止：不等待在途请求\nnginx -s stop\n\n# 平滑重载配置：启动新 worker，旧 worker 处理完请求后退出\nnginx -s reload\n\n# 重新打开日志文件，常用于日志切割后\nnginx -s reopen",
+              "language": "bash",
+              "note": ""
+            },
+            {
+              "heading": "Windows 进程方式",
+              "body": "如果没有把 Nginx 注册为服务，可以用 taskkill 结束进程；优先按 PID 精确结束，避免误杀其他程序。",
+              "code": "tasklist /FI \"IMAGENAME eq nginx.exe\"\ntaskkill /IM nginx.exe /F\ntaskkill /PID <PID> /F",
+              "language": "cmd",
+              "note": "强制结束不会等待请求处理完，生产环境优先使用 nginx -s quit。"
+            }
+          ]
+        },
+        {
+          "id": "cmd-test",
+          "title": "检查配置并平滑生效",
+          "summary": "修改 Nginx 配置后的标准流程：先 nginx -t 校验，再 reload 生效，失败时保留旧配置。",
+          "tags": [
+            "nginx -t",
+            "-T",
+            "reload",
+            "回滚"
+          ],
+          "sections": [
+            {
+              "heading": "校验与生效",
+              "body": "nginx -t 只检查语法，不真正应用配置；nginx -T 还会把 include 展开后的完整配置打印出来，便于确认最终生效内容。",
+              "code": "nginx -t\nnginx -T\nnginx -s reload",
+              "language": "bash",
+              "note": "先测试再重载。reload 失败时保留旧配置并回滚文件，不要直接重启。"
+            },
+            {
+              "heading": "备份当前完整配置",
+              "body": "修改前保存 nginx -T 的输出，可以在排错或回滚时对比最终生效的 include 内容。",
+              "code": "nginx -T > nginx.conf.$(date +%Y%m%d-%H%M%S).bak",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-version",
+          "title": "查看版本与编译参数",
+          "summary": "确认版本、模块和编译选项，判断某个指令或模块为什么不可用。",
+          "tags": [
+            "版本",
+            "-V",
+            "模块"
+          ],
+          "sections": [
+            {
+              "heading": "版本信息",
+              "body": "nginx -v 只显示版本；nginx -V 显示版本、configure 参数和模块信息，排查 HTTPS、stream、stub_status 是否编译时非常有用。",
+              "code": "nginx -v\nnginx -V\nnginx -V 2>&1 | tr ' ' '\\n' | grep -E 'version|--with'",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-config-path",
+          "title": "指定配置、前缀与全局指令",
+          "summary": "用于多套配置、便携版或临时覆盖 worker_processes 等全局参数。",
+          "tags": [
+            "-c",
+            "-p",
+            "-g"
+          ],
+          "sections": [
+            {
+              "heading": "指定启动参数",
+              "body": "-c 指定配置文件，-p 指定 Nginx 前缀目录，-g 直接传入全局指令。路径建议使用绝对路径，避免工作目录不同导致找不到文件。",
+              "code": "nginx -c /etc/nginx/nginx.conf\nnginx -p /opt/nginx/ -c conf/nginx.conf\nnginx -g \"worker_processes 4; pid /run/nginx.pid;\"",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-windows",
+          "title": "Windows 常用命令与服务",
+          "summary": "Windows 本地 Nginx 的启动、停止、注册服务、端口和 hosts 路径。",
+          "tags": [
+            "Windows",
+            "服务",
+            "netstat"
+          ],
+          "sections": [
+            {
+              "heading": "启动和结束",
+              "body": "Windows 便携版通常直接运行 nginx.exe。不要重复双击，否则会启动多个 master，可能出现端口占用。",
+              "code": "cd C:\\nginx\nnginx.exe\ntasklist /FI \"IMAGENAME eq nginx.exe\"\ntaskkill /IM nginx.exe /F",
+              "language": "cmd",
+              "note": ""
+            },
+            {
+              "heading": "注册为 Windows 服务",
+              "body": "部分 Windows 构建支持 -s install/uninstall，也可以用 WinSW、NSSM 包装成服务。安装和卸载需要管理员权限。",
+              "code": "nginx -s install\nnginx -s uninstall\nnet start nginx\nnet stop nginx",
+              "language": "cmd",
+              "note": ""
+            },
+            {
+              "heading": "端口、路径与 hosts",
+              "body": "Windows 下 80/443 可能被 IIS、SQL Server Reporting Services 等占用。hosts 文件位于系统目录，修改需要管理员权限。",
+              "code": "netstat -ano | findstr :80\nnetstat -ano | findstr :443\nnotepad C:\\Windows\\System32\\drivers\\etc\\hosts",
+              "language": "cmd",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-process-port",
+          "title": "进程、端口与连接排查",
+          "summary": "快速判断 Nginx 是否启动、端口是否被占用、是哪个 PID 在监听。",
+          "tags": [
+            "进程",
+            "端口",
+            "ss",
+            "lsof"
+          ],
+          "sections": [
+            {
+              "heading": "查看进程与监听",
+              "body": "Linux 常用 ps/ss/lsof；Windows 使用 tasklist/netstat。找到 PID 后再定位具体程序。",
+              "code": "# Linux\nps aux | grep nginx\nss -lntp | grep -E ':80|:443'\nlsof -i :80\n\n# Windows\ntasklist | findstr nginx\nnetstat -ano | findstr :80\nnetstat -ano | findstr :443",
+              "language": "bash",
+              "note": ""
+            },
+            {
+              "heading": "查看连接状态",
+              "body": "ss -s 查看连接汇总，ss -ant 查看所有 TCP 连接；大量 TIME_WAIT 或 SYN_RECV 可以作为网络层面的排查线索。",
+              "code": "ss -s\nss -ant | awk '{print $1}' | sort | uniq -c\nnetstat -ano | findstr ESTABLISHED",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-logs",
+          "title": "实时查看访问日志和错误日志",
+          "summary": "定位 4xx/5xx、代理超时、证书和配置错误时，优先看 error_log，再看 access_log。",
+          "tags": [
+            "日志",
+            "tail",
+            "error_log"
+          ],
+          "sections": [
+            {
+              "heading": "实时跟踪",
+              "body": "Linux 使用 tail -f，Windows PowerShell 使用 Get-Content -Wait。Nginx 切割日志后应执行 nginx -s reopen，让进程写新文件。",
+              "code": "tail -f /var/log/nginx/access.log\ntail -f /var/log/nginx/error.log\nnginx -s reopen",
+              "language": "bash",
+              "note": ""
+            },
+            {
+              "heading": "Windows PowerShell",
+              "body": "PowerShell 可以同时查看错误日志尾部；如果文件被占用，使用 -Wait 持续输出。",
+              "code": "Get-Content C:\\nginx\\logs\\error.log -Tail 100 -Wait\nSelect-String -Path C:\\nginx\\logs\\access.log -Pattern ' 502 '",
+              "language": "powershell",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-log-analyze",
+          "title": "日志分析常用命令",
+          "summary": "不安装额外工具，用 awk/grep/sort 快速统计 Top IP、502 和慢请求。",
+          "tags": [
+            "awk",
+            "502",
+            "Top IP"
+          ],
+          "sections": [
+            {
+              "heading": "常见统计",
+              "body": "日志格式不同，字段位置会变化；下面示例假设默认 combined 格式，request_time 在最后一列。",
+              "code": "# 访问量最高的 IP\nawk '{print $1}' access.log | sort | uniq -c | sort -rn | head\n\n# 502 数量\ngrep ' 502 ' access.log | wc -l\n\n# 请求最多的 URI\nawk '{print $7}' access.log | sort | uniq -c | sort -rn | head\n\n# 按状态码统计\nawk '{print $9}' access.log | sort | uniq -c | sort -rn",
+              "language": "bash",
+              "note": "生产环境建议把 request_time、upstream_response_time 加入 log_format，才能准确分析慢请求。"
+            }
+          ]
+        },
+        {
+          "id": "cmd-signals",
+          "title": "Nginx 信号与热重载原理",
+          "summary": "理解 HUP、USR1、QUIT、TERM 等信号，有助于解释 reload 为什么零中断。",
+          "tags": [
+            "信号",
+            "HUP",
+            "USR1",
+            "热重载"
+          ],
+          "sections": [
+            {
+              "heading": "常用信号",
+              "body": "向 master 进程发送信号等同于执行 nginx -s 命令。HUP 重载配置，USR1 重开日志，QUIT 优雅退出，TERM 快速停止。",
+              "code": "kill -HUP $(cat /run/nginx.pid)    # 重载\nkill -USR1 $(cat /run/nginx.pid)   # 重开日志\nkill -QUIT $(cat /run/nginx.pid)   # 优雅退出\nkill -TERM $(cat /run/nginx.pid)   # 快速停止",
+              "language": "bash",
+              "note": "不要直接向 worker 发送 HUP；配置和端口由 master 管理。"
+            }
+          ]
+        },
+        {
+          "id": "cmd-systemd",
+          "title": "systemd 服务管理",
+          "summary": "Linux 发行版通常用 systemd 管理 Nginx，systemctl 与 nginx -s 的关系需要区分。",
+          "tags": [
+            "systemctl",
+            "服务",
+            "开机自启"
+          ],
+          "sections": [
+            {
+              "heading": "常用服务命令",
+              "body": "systemctl reload nginx 本质上是向服务发送重载信号；status 查看最近日志；enable 设置开机自启。",
+              "code": "sudo systemctl start nginx\nsudo systemctl stop nginx\nsudo systemctl restart nginx\nsudo systemctl reload nginx\nsudo systemctl status nginx\nsudo systemctl enable nginx",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-docker",
+          "title": "Docker 环境中的 Nginx 命令",
+          "summary": "容器内执行 nginx -t/reload，或在宿主机查看容器日志和端口映射。",
+          "tags": [
+            "Docker",
+            "docker exec",
+            "logs"
+          ],
+          "sections": [
+            {
+              "heading": "容器内操作",
+              "body": "先确认容器名，再 exec 进入容器。配置通常通过 volume 挂载，修改宿主机文件后执行 reload。",
+              "code": "docker ps\ndocker exec -it nginx nginx -t\ndocker exec -it nginx nginx -s reload\ndocker logs -f --tail 200 nginx\ndocker inspect nginx | grep -A5 Ports",
+              "language": "bash",
+              "note": "容器内没有 shell 或 nginx 命令时，改用 docker cp 或重建容器。"
+            }
+          ]
+        },
+        {
+          "id": "cmd-diagnose",
+          "title": "curl、ping、openssl 诊断",
+          "summary": "从 DNS、TCP、TLS 到 HTTP 响应逐层确认问题出在哪一段。",
+          "tags": [
+            "curl",
+            "openssl",
+            "ping",
+            "TLS"
+          ],
+          "sections": [
+            {
+              "heading": "HTTP 与 DNS",
+              "body": "先 ping 看域名解析，再用 curl -v 看请求头、响应码和耗时。代理场景重点看 Host、X-Forwarded-For 和 502/504。",
+              "code": "ping example.com\ncurl -I http://example.com\ncurl -v https://example.com/api/health\ncurl -o /dev/null -s -w 'code=%{http_code} time=%{time_total}\\n' https://example.com",
+              "language": "bash",
+              "note": ""
+            },
+            {
+              "heading": "TLS 与证书",
+              "body": "openssl s_client 可以查看证书链、协议版本和过期时间，是排查 HTTPS 握手失败的常用工具。",
+              "code": "openssl s_client -connect example.com:443 -servername example.com\nopenssl x509 -in cert.pem -noout -subject -issuer -dates\ncurl -vk https://127.0.0.1/",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-backup",
+          "title": "配置备份与快速回滚",
+          "summary": "变更前备份配置和完整生效内容，失败时能在最短时间内恢复。",
+          "tags": [
+            "备份",
+            "回滚",
+            "nginx -T"
+          ],
+          "sections": [
+            {
+              "heading": "备份与回滚",
+              "body": "至少保留一份可用的 nginx.conf 和 conf.d 目录；用时间戳命名，回滚后先 nginx -t 再 reload。",
+              "code": "cp -a /etc/nginx /etc/nginx.bak.$(date +%Y%m%d-%H%M%S)\nnginx -T > /tmp/nginx-effective.conf\n# 回滚\ncp -a /etc/nginx.bak.20260101-120000/. /etc/nginx/\nnginx -t && nginx -s reload",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-cert",
+          "title": "自签名证书与证书检查",
+          "summary": "本地 HTTPS 测试可以生成自签名证书；生产环境建议使用受信任 CA 或 Let's Encrypt。",
+          "tags": [
+            "openssl",
+            "自签名",
+            "证书"
+          ],
+          "sections": [
+            {
+              "heading": "生成自签名证书",
+              "body": "生成的证书只适合测试，浏览器会提示不受信任。证书的 Common Name/SAN 必须包含访问使用的域名。",
+              "code": "mkdir -p /etc/nginx/ssl\nopenssl req -x509 -nodes -days 365 -newkey rsa:2048 \\\n  -keyout /etc/nginx/ssl/local.key \\\n  -out /etc/nginx/ssl/local.crt \\\n  -subj \"/CN=local.test\"",
+              "language": "bash",
+              "note": ""
+            },
+            {
+              "heading": "检查证书链与有效期",
+              "body": "Nginx 配置 ssl_certificate 时应使用包含中间证书的 fullchain；ssl_certificate_key 是私钥，不能泄露。",
+              "code": "openssl x509 -in local.crt -noout -text | grep -E 'Subject:|Issuer:|Not Before|Not After'\nopenssl verify -CAfile local.crt local.crt",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cmd-bench",
+          "title": "压测与性能观察命令",
+          "summary": "调优前先建立基线，使用 ab/wrk 观察 QPS、延迟和错误率，再结合 top/iostat 定位瓶颈。",
+          "tags": [
+            "wrk",
+            "ab",
+            "压测"
+          ],
+          "sections": [
+            {
+              "heading": "基础压测",
+              "body": "压测应在独立环境进行，先从低并发开始，观察 Nginx、后端和系统资源。不要在生产高峰期直接压测。",
+              "code": "ab -n 10000 -c 200 http://127.0.0.1/\nwrk -t4 -c100 -d30s http://127.0.0.1/\ntop\niostat -x 1",
+              "language": "bash",
+              "note": "同时观察 nginx error.log、stub_status 和后端响应时间，避免只看平均 QPS。"
+            }
+          ]
+        },
+        {
+          "id": "cmd-help",
+          "title": "帮助与参数速查",
+          "summary": "忘记参数时使用 nginx -h；不同版本支持的参数可能不同。",
+          "tags": [
+            "帮助",
+            "-h"
+          ],
+          "sections": [
+            {
+              "heading": "查看帮助",
+              "body": "nginx -h 输出所有命令行参数；nginx -V 输出编译信息。Windows 下同样适用。",
+              "code": "nginx -h\nnginx -?\nnginx -V",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "common",
+      "title": "常用配置说明",
+      "description": "静态站点、反向代理、HTTPS、缓存、日志和常用访问控制。",
+      "articles": [
+        {
+          "id": "cfg-structure",
+          "title": "nginx.conf 整体结构与语法",
+          "summary": "掌握 main、events、http、server、location、upstream 的层级关系，以及指令和块的写法。",
+          "tags": [
+            "配置结构",
+            "main",
+            "events",
+            "http",
+            "server"
+          ],
+          "sections": [
+            {
+              "heading": "配置层级",
+              "body": "Nginx 配置由指令（以分号结尾）和块（大括号）组成。http 块里可以定义多个 server，每个 server 代表一个虚拟主机，location 负责 URI 路由。",
+              "code": "user  nginx;\nworker_processes  auto;\nerror_log  /var/log/nginx/error.log warn;\npid        /run/nginx.pid;\n\nevents {\n    worker_connections  1024;\n}\n\nhttp {\n    include       mime.types;\n    default_type  application/octet-stream;\n    sendfile      on;\n    keepalive_timeout 65;\n\n    server {\n        listen       80;\n        server_name  example.com;\n\n        location / {\n            root   /var/www/html;\n            index  index.html index.htm;\n        }\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "上下文与继承",
+              "body": "main 影响全局，events 影响连接处理，http 影响所有站点，server 影响单个虚拟主机，location 影响单个路径。子块可以覆盖父块的同名指令。",
+              "code": "",
+              "language": "nginx",
+              "note": "有些指令只能在特定上下文使用，例如 worker_connections 只能放在 events 中。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-static-site",
+          "title": "最小静态网站配置",
+          "summary": "托管 HTML/CSS/JS/图片的最简 server 配置，包含 root、index 和 404 兜底。",
+          "tags": [
+            "静态站点",
+            "root",
+            "index"
+          ],
+          "sections": [
+            {
+              "heading": "基础配置",
+              "body": "把网站文件放到 root 目录，访问域名时 Nginx 会返回 index 指定的首页。try_files 先找文件、再找目录，最后返回 404。",
+              "code": "server {\n    listen 80;\n    server_name www.example.com;\n\n    root  E:/www/example;\n    index index.html index.htm;\n    charset utf-8;\n\n    location / {\n        try_files $uri $uri/ =404;\n    }\n}",
+              "language": "nginx",
+              "note": "Windows 路径建议使用正斜杠，例如 E:/www/example。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-vhost",
+          "title": "多域名与虚拟主机",
+          "summary": "一个 Nginx 可以托管多个网站，通过 listen 与 server_name 区分请求。",
+          "tags": [
+            "虚拟主机",
+            "server_name",
+            "多站点"
+          ],
+          "sections": [
+            {
+              "heading": "两个站点",
+              "body": "每个 server 块是一个独立站点。相同端口下靠 server_name 区分域名；没有匹配的域名会落到 default_server。",
+              "code": "server {\n    listen 80;\n    server_name blog.example.com;\n    root E:/www/blog;\n    index index.html;\n}\n\nserver {\n    listen 80 default_server;\n    server_name _;\n    return 404;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-root-alias",
+          "title": "root 与 alias 的区别",
+          "summary": "root 会拼接完整 URI，alias 会替换 location 匹配部分；这是静态目录 404 的高频原因。",
+          "tags": [
+            "root",
+            "alias",
+            "路径"
+          ],
+          "sections": [
+            {
+              "heading": "路径计算",
+              "body": "root 保留 location 路径，alias 用指定目录替换 location 路径。使用 alias 时 location 末尾和 alias 目录末尾的斜杠要保持一致。",
+              "code": "# 访问 /img/logo.png -> E:/static/img/logo.png\nlocation /img/ {\n    root E:/static;\n}\n\n# 访问 /img/logo.png -> E:/pictures/logo.png\nlocation /img/ {\n    alias E:/pictures/;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-location",
+          "title": "location 匹配优先级",
+          "summary": "精确匹配、前缀终止、正则和普通前缀的优先级，是 Nginx 路由的核心规则。",
+          "tags": [
+            "location",
+            "匹配",
+            "正则"
+          ],
+          "sections": [
+            {
+              "heading": "优先级",
+              "body": "精确 = 最高；^~ 前缀匹配后不再尝试正则；正则按书写顺序先到先得；普通前缀匹配最长路径。",
+              "code": "location = /login {          # 只匹配 /login\n    return 200 \"login\";\n}\n\nlocation ^~ /static/ {       # 静态资源，命中后不再走正则\n    root E:/www/static;\n}\n\nlocation ~* \\.(jpg|png|css|js)$ {\n    expires 7d;\n}\n\nlocation / {                 # 兜底\n    try_files $uri $uri/ =404;\n}",
+              "language": "nginx",
+              "note": "正则 location 的顺序很重要，更具体的规则要写在前面。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-proxy-slash",
+          "title": "proxy_pass 末尾斜杠规则",
+          "summary": "反向代理最容易出错的地方：proxy_pass 是否以斜杠结尾，决定是否保留 location 匹配的路径。",
+          "tags": [
+            "proxy_pass",
+            "斜杠",
+            "路径重写"
+          ],
+          "sections": [
+            {
+              "heading": "四种组合",
+              "body": "核心规则：proxy_pass 带路径（包括末尾斜杠）时，会用该路径替换 location 匹配部分；不带路径时，把原始 URI 原样拼到后端地址后面。",
+              "code": "# 1) 不带斜杠：/api/user -> http://127.0.0.1:8080/api/user\nlocation /api {\n    proxy_pass http://127.0.0.1:8080;\n}\n\n# 2) 带斜杠：/api/user -> http://127.0.0.1:8080/user\nlocation /api/ {\n    proxy_pass http://127.0.0.1:8080/;\n}\n\n# 3) 带子路径：/api/user -> http://127.0.0.1:8080/v2/user\nlocation /api/ {\n    proxy_pass http://127.0.0.1:8080/v2/;\n}",
+              "language": "nginx",
+              "note": "location /api 是前缀匹配，会匹配 /apixxx；如果只想匹配目录，使用 location /api/ 或精确匹配。"
+            },
+            {
+              "heading": "推荐写法",
+              "body": "不确定时先明确目标：后端是否需要 /api 前缀。需要保留就 proxy_pass 不带 URI；需要去掉就 location 和 proxy_pass 都带斜杠。",
+              "code": "# 保留 /api\nlocation /api/ {\n    proxy_pass http://backend;\n}\n\n# 去掉 /api\nlocation /api/ {\n    proxy_pass http://backend/;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-proxy-local",
+          "title": "域名路径反向代理到本地端口",
+          "summary": "把 /api 等路径转发到 127.0.0.1:3000，并正确传递 Host、客户端 IP 和协议。",
+          "tags": [
+            "反向代理",
+            "proxy_pass",
+            "X-Real-IP"
+          ],
+          "sections": [
+            {
+              "heading": "标准模板",
+              "body": "代理到本机端口时，后端通常需要 Host、X-Real-IP、X-Forwarded-For、X-Forwarded-Proto 四个请求头。",
+              "code": "server {\n    listen 80;\n    server_name api.example.com;\n\n    location /api/ {\n        proxy_pass http://127.0.0.1:3000/;\n        proxy_http_version 1.1;\n        proxy_set_header Host $host;\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_set_header X-Forwarded-Proto $scheme;\n\n        proxy_connect_timeout 10s;\n        proxy_read_timeout 60s;\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-websocket",
+          "title": "WebSocket 与 SSE 代理",
+          "summary": "WebSocket 需要透传 Upgrade/Connection 并放大读超时；SSE 需要关闭代理缓冲。",
+          "tags": [
+            "WebSocket",
+            "Upgrade",
+            "SSE"
+          ],
+          "sections": [
+            {
+              "heading": "WebSocket 配置",
+              "body": "HTTP/1.1 的 Upgrade 握手必须把 Upgrade 和 Connection 头传给后端，否则连接会退化为普通 HTTP。",
+              "code": "map $http_upgrade $connection_upgrade {\n    default upgrade;\n    ''      close;\n}\n\nserver {\n    listen 80;\n    server_name ws.example.com;\n\n    location /ws/ {\n        proxy_pass http://127.0.0.1:3001;\n        proxy_http_version 1.1;\n        proxy_set_header Upgrade $http_upgrade;\n        proxy_set_header Connection $connection_upgrade;\n        proxy_set_header Host $host;\n        proxy_read_timeout 3600s;\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "SSE / 流式响应",
+              "body": "Server-Sent Events 是长连接，建议关闭 proxy_buffering，避免消息被缓冲后延迟到达。",
+              "code": "location /events/ {\n    proxy_pass http://127.0.0.1:3002;\n    proxy_http_version 1.1;\n    proxy_set_header Connection '';\n    proxy_buffering off;\n    proxy_cache off;\n    proxy_read_timeout 3600s;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-https",
+          "title": "开启 HTTPS 443",
+          "summary": "配置证书和私钥、TLS 协议与加密套件，让站点通过 HTTPS 访问。",
+          "tags": [
+            "HTTPS",
+            "SSL",
+            "443"
+          ],
+          "sections": [
+            {
+              "heading": "基础 HTTPS",
+              "body": "ssl_certificate 使用包含中间证书的 fullchain，ssl_certificate_key 使用私钥。TLSv1.0/1.1 已不安全，至少启用 TLSv1.2。",
+              "code": "server {\n    listen 443 ssl;\n    server_name example.com;\n\n    ssl_certificate     E:/nginx/ssl/example.com.pem;\n    ssl_certificate_key E:/nginx/ssl/example.com-key.pem;\n\n    ssl_protocols       TLSv1.2 TLSv1.3;\n    ssl_ciphers         HIGH:!aNULL:!MD5;\n    ssl_prefer_server_ciphers off;\n    ssl_session_cache   shared:SSL:10m;\n    ssl_session_timeout 1d;\n\n    root  E:/www/example;\n    index index.html;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-http-to-https",
+          "title": "HTTP 强制跳转 HTTPS",
+          "summary": "保留 80 端口用于跳转和证书续期验证，其余请求 301 到 HTTPS。",
+          "tags": [
+            "301",
+            "跳转",
+            "HTTPS"
+          ],
+          "sections": [
+            {
+              "heading": "跳转配置",
+              "body": "单独建立 80 端口的 server，把请求 301 到 https。Let's Encrypt 的 http-01 验证需要放行 /.well-known/acme-challenge/。",
+              "code": "server {\n    listen 80;\n    server_name example.com;\n\n    # 证书续期验证\n    location ^~ /.well-known/acme-challenge/ {\n        root E:/nginx/html;\n        default_type text/plain;\n        allow all;\n    }\n\n    location / {\n        return 301 https://$host$request_uri;\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-subconf",
+          "title": "子配置文件与 include",
+          "summary": "把每个站点拆到 conf.d 或自定义目录，通过 include 加载，避免 nginx.conf 越来越臃肿。",
+          "tags": [
+            "include",
+            "conf.d",
+            "hostsmanage.d"
+          ],
+          "sections": [
+            {
+              "heading": "主配置加载子配置",
+              "body": "include 支持通配符。路径可以是绝对路径，也可以相对 nginx.conf 所在目录。Windows 下建议使用正斜杠。",
+              "code": "http {\n    include       mime.types;\n    default_type  application/octet-stream;\n\n    # Linux\n    include /etc/nginx/conf.d/*.conf;\n\n    # Windows 相对路径\n    include conf.d/*.conf;\n\n    # 本项目使用的目录\n    include conf/hostsmanage.d/*.conf;\n}",
+              "language": "nginx",
+              "note": "修改子配置后先 nginx -t，再 nginx -s reload。子配置只应包含完整指令，不能把 server 块从中间拆开。"
+            },
+            {
+              "heading": "站点文件命名",
+              "body": "按域名命名便于维护，例如 example.com.conf。Nginx 会按文件名排序加载，多个 server_name 冲突时先加载的优先。",
+              "code": "conf/\n├── nginx.conf\n├── conf.d/\n│   ├── blog.example.com.conf\n│   └── api.example.com.conf\n└── hostsmanage.d/\n    └── example.com.conf",
+              "language": "text",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-spa",
+          "title": "SPA history 路由刷新 404",
+          "summary": "Vue/React 使用 history 模式时，刷新子路径需要回退到 index.html，否则 Nginx 会返回 404。",
+          "tags": [
+            "SPA",
+            "try_files",
+            "history"
+          ],
+          "sections": [
+            {
+              "heading": "try_files 回退",
+              "body": "先尝试真实文件，再尝试目录，最后内部重定向到 index.html。不要用 rewrite 把所有请求都改写，静态资源会一起被劫持。",
+              "code": "server {\n    listen 80;\n    server_name app.example.com;\n    root E:/www/app/dist;\n    index index.html;\n\n    location / {\n        try_files $uri $uri/ /index.html;\n    }\n\n    location ~* \\.(js|css|png|jpg|svg|woff2?)$ {\n        expires 30d;\n        add_header Cache-Control \"public\";\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-logs",
+          "title": "访问日志、错误日志与自定义格式",
+          "summary": "按站点拆分日志，记录状态码、耗时和上游信息，方便排障和统计。",
+          "tags": [
+            "access_log",
+            "error_log",
+            "log_format"
+          ],
+          "sections": [
+            {
+              "heading": "日志格式",
+              "body": "log_format 定义字段，access_log 引用格式。把 request_time 和 upstream_response_time 加入日志，才能区分客户端慢还是后端慢。",
+              "code": "http {\n    log_format main '$remote_addr - $remote_user [$time_local] \"$request\" '\n                    '$status $body_bytes_sent \"$http_referer\" '\n                    '\"$http_user_agent\" rt=$request_time '\n                    'urt=$upstream_response_time';\n\n    access_log logs/access.log main;\n    error_log  logs/error.log warn;\n\n    server {\n        listen 80;\n        server_name example.com;\n        access_log logs/example.access.log main;\n        error_log  logs/example.error.log warn;\n    }\n}",
+              "language": "nginx",
+              "note": "error_log 级别从低到高：debug、info、notice、warn、error、crit、alert、emerg。生产一般用 warn 或 error。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-static-cache",
+          "title": "静态资源浏览器缓存",
+          "summary": "用 expires 和 Cache-Control 减少重复下载，带 hash 的构建产物可以设置长期缓存。",
+          "tags": [
+            "缓存",
+            "expires",
+            "Cache-Control"
+          ],
+          "sections": [
+            {
+              "heading": "静态资源缓存",
+              "body": "图片、字体、带 hash 的 JS/CSS 可以长期缓存；index.html 不建议长缓存，否则发版后用户看不到新版本。",
+              "code": "# 带 hash 的静态资源\nlocation ~* \\.(js|css|png|jpg|jpeg|gif|svg|woff2?)$ {\n    expires 30d;\n    add_header Cache-Control \"public, immutable\";\n    access_log off;\n}\n\n# index.html 不缓存\nlocation = /index.html {\n    add_header Cache-Control \"no-cache, no-store, must-revalidate\";\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-gzip",
+          "title": "开启 gzip 压缩",
+          "summary": "压缩 HTML/CSS/JS/JSON 等文本资源，减少传输体积；不要压缩图片和视频。",
+          "tags": [
+            "gzip",
+            "压缩"
+          ],
+          "sections": [
+            {
+              "heading": "gzip 配置",
+              "body": "gzip_comp_level 6 是常用折中；gzip_min_length 避免压缩过小文件；gzip_vary 让代理按 Accept-Encoding 缓存。",
+              "code": "gzip on;\ngzip_comp_level 6;\ngzip_min_length 1024;\ngzip_vary on;\ngzip_proxied any;\ngzip_types text/plain text/css application/json application/javascript\n           application/xml image/svg+xml;",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-upstream",
+          "title": "upstream 负载均衡",
+          "summary": "把请求分发到多个后端实例，支持权重、备份、IP 哈希和最少连接。",
+          "tags": [
+            "upstream",
+            "负载均衡",
+            "weight"
+          ],
+          "sections": [
+            {
+              "heading": "基础 upstream",
+              "body": "默认轮询；weight 控制权重；backup 是备用节点；max_fails/fail_timeout 控制失败摘除。",
+              "code": "upstream backend {\n    server 127.0.0.1:8080 weight=2;\n    server 127.0.0.1:8081 weight=1;\n    server 127.0.0.1:8082 backup;\n    keepalive 32;\n}\n\nserver {\n    listen 80;\n    server_name api.example.com;\n    location / {\n        proxy_pass http://backend;\n        proxy_http_version 1.1;\n        proxy_set_header Connection \"\";\n    }\n}",
+              "language": "nginx",
+              "note": "upstream 中的 keepalive 需要配合 proxy_http_version 1.1 和清空 Connection 头，才能复用后端长连接。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-proxy-cache",
+          "title": "反向代理缓存基础",
+          "summary": "缓存后端响应，减少重复请求；适合静态资源和不常变化的接口。",
+          "tags": [
+            "proxy_cache",
+            "缓存"
+          ],
+          "sections": [
+            {
+              "heading": "基础缓存",
+              "body": "先在 http 块定义 proxy_cache_path，再在 location 中启用 proxy_cache，并按状态码设置缓存时间。",
+              "code": "http {\n    proxy_cache_path E:/nginx/cache levels=1:2 keys_zone=my_cache:100m\n                     inactive=1d max_size=10g;\n\n    server {\n        listen 80;\n        server_name static.example.com;\n\n        location / {\n            proxy_pass http://127.0.0.1:8080;\n            proxy_cache my_cache;\n            proxy_cache_valid 200 302 24h;\n            proxy_cache_valid 404 1m;\n            proxy_cache_key $scheme$host$request_uri;\n            add_header X-Cache-Status $upstream_cache_status;\n        }\n    }\n}",
+              "language": "nginx",
+              "note": "带登录态或强实时的接口不要盲目缓存；先确认 Cache-Control、Set-Cookie 和业务更新频率。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-ip-access",
+          "title": "IP 允许与拒绝",
+          "summary": "只允许内网或指定 IP 访问后台，其余请求返回 403。",
+          "tags": [
+            "allow",
+            "deny",
+            "访问控制"
+          ],
+          "sections": [
+            {
+              "heading": "allow / deny",
+              "body": "规则自上而下匹配，先写 allow 再 deny all。allow/deny 可以放在 http、server 或 location 中。",
+              "code": "location /admin/ {\n    allow 127.0.0.1;\n    allow 192.168.1.0/24;\n    allow 10.0.0.0/8;\n    deny all;\n}",
+              "language": "nginx",
+              "note": "如果 Nginx 前面还有代理，$remote_addr 可能是代理 IP，需要配合 real_ip 模块获取真实客户端 IP。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-rate-limit",
+          "title": "请求限流与并发限制",
+          "summary": "限制单 IP 的请求速率和并发连接数，防止接口被刷。",
+          "tags": [
+            "limit_req",
+            "limit_conn",
+            "限流"
+          ],
+          "sections": [
+            {
+              "heading": "限流配置",
+              "body": "limit_req_zone 定义共享内存和速率；burst 允许突发；nodelay 表示突发请求立即处理，而不是排队。",
+              "code": "http {\n    limit_req_zone $binary_remote_addr zone=req_zone:10m rate=10r/s;\n    limit_conn_zone $binary_remote_addr zone=conn_zone:10m;\n}\n\nserver {\n    location /api/ {\n        limit_req zone=req_zone burst=20 nodelay;\n        limit_conn conn_zone 5;\n        proxy_pass http://127.0.0.1:8080;\n    }\n}",
+              "language": "nginx",
+              "note": "被限流的请求返回 503，可自定义 limit_req_status 429；限流 key 可以换成 API Key 或用户 ID。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-hotlink",
+          "title": "防盗链",
+          "summary": "通过 Referer 判断资源是否被其他站点引用，保护图片、视频等静态资源。",
+          "tags": [
+            "防盗链",
+            "valid_referers"
+          ],
+          "sections": [
+            {
+              "heading": "valid_referers",
+              "body": "允许空 Referer（直接访问）和自己域名；非法来源返回 403 或占位图。",
+              "code": "location ~* \\.(jpg|jpeg|png|gif|webp)$ {\n    valid_referers none blocked example.com *.example.com;\n    if ($invalid_referer) {\n        return 403;\n        # 或 rewrite ^/ /forbidden.png last;\n    }\n    root E:/www/images;\n}",
+              "language": "nginx",
+              "note": "Referer 可以被伪造，防盗链只能提高成本，不能替代鉴权。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-error-pages",
+          "title": "自定义错误页面",
+          "summary": "把 404、500、502、503、504 显示为友好的页面，而不是 Nginx 默认页。",
+          "tags": [
+            "error_page",
+            "404",
+            "502"
+          ],
+          "sections": [
+            {
+              "heading": "错误页配置",
+              "body": "error_page 指定状态码和页面路径；内部 location 使用 internal，防止用户直接访问错误页路径。",
+              "code": "server {\n    listen 80;\n    server_name example.com;\n    root E:/www/example;\n\n    error_page 404 /404.html;\n    error_page 500 502 503 504 /50x.html;\n\n    location = /404.html { internal; }\n    location = /50x.html { internal; }\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-cors",
+          "title": "跨域 CORS 配置",
+          "summary": "前后端分离时，按需返回 Access-Control-Allow-* 响应头，并处理 OPTIONS 预检。",
+          "tags": [
+            "CORS",
+            "OPTIONS",
+            "跨域"
+          ],
+          "sections": [
+            {
+              "heading": "CORS 示例",
+              "body": "不要在生产环境盲目使用 *，尤其是带 Cookie 的请求。按实际前端域名设置 Allow-Origin，并明确方法和头。",
+              "code": "location /api/ {\n    add_header Access-Control-Allow-Origin https://app.example.com always;\n    add_header Access-Control-Allow-Methods \"GET, POST, PUT, DELETE, OPTIONS\" always;\n    add_header Access-Control-Allow-Headers \"Content-Type, Authorization\" always;\n    add_header Access-Control-Allow-Credentials true always;\n\n    if ($request_method = OPTIONS) {\n        return 204;\n    }\n\n    proxy_pass http://127.0.0.1:8080/;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "cfg-upload",
+          "title": "上传大小与 413 错误",
+          "summary": "Nginx 默认请求体上限较小，上传大文件时会出现 413 Request Entity Too Large。",
+          "tags": [
+            "413",
+            "client_max_body_size",
+            "上传"
+          ],
+          "sections": [
+            {
+              "heading": "调整请求体上限",
+              "body": "client_max_body_size 可放在 http、server 或 location。修改后 reload，后端和网关的限制也要同步调整。",
+              "code": "server {\n    listen 80;\n    server_name upload.example.com;\n\n    client_max_body_size 100m;\n    client_body_timeout 60s;\n\n    location /upload/ {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_read_timeout 300s;\n    }\n}",
+              "language": "nginx",
+              "note": "如果前面还有云负载均衡/CDN，也要调整它们的上传限制。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-variables",
+          "title": "常用内置变量",
+          "summary": "日志、代理头和 rewrite 中经常使用的 Nginx 变量。",
+          "tags": [
+            "变量",
+            "$host",
+            "$request_uri"
+          ],
+          "sections": [
+            {
+              "heading": "变量速查",
+              "body": "变量以 $ 开头，不需要提前声明。注意 $uri 可能被 rewrite 改写，$request_uri 保留原始请求。",
+              "code": "$remote_addr              客户端 IP（直连）\n$host                     请求 Host 或 server_name\n$request_uri              原始 URI，含参数\n$uri                      当前 URI，不含参数\n$args                     查询字符串\n$scheme                   http 或 https\n$request_method           请求方法\n$status                   响应状态码\n$request_time             请求总耗时（秒）\n$upstream_addr            实际访问的上游地址\n$upstream_response_time   上游响应耗时\n$proxy_add_x_forwarded_for 追加客户端 IP 的 XFF",
+              "language": "text",
+              "note": "$remote_addr 在代理后面可能是代理 IP，需要 real_ip 模块还原真实地址。"
+            }
+          ]
+        },
+        {
+          "id": "cfg-windows-notes",
+          "title": "Windows 本地 Nginx 配置要点",
+          "summary": "路径、端口、权限、编码和 hosts 是 Windows 本地开发最常见的坑。",
+          "tags": [
+            "Windows",
+            "路径",
+            "权限"
+          ],
+          "sections": [
+            {
+              "heading": "路径与编码",
+              "body": "Nginx 配置中的 Windows 路径使用正斜杠，或把反斜杠写成双反斜杠。含中文或空格的路径建议加引号并确认文件编码为 UTF-8。",
+              "code": "root E:/0.0.Liugang/www/dist;\nssl_certificate E:/nginx/ssl/example.pem;\nssl_certificate_key E:/nginx/ssl/example-key.pem;",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "端口与权限",
+              "body": "80/443 可能被 IIS 或系统服务占用；修改 hosts 和监听低端口通常需要管理员权限。本地调试也可以用 8080 等高端口。",
+              "code": "netstat -ano | findstr :80\nGet-Content C:\\Windows\\System32\\drivers\\etc\\hosts",
+              "language": "powershell",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "advanced",
+      "title": "更多配置说明",
+      "description": "缓存进阶、rewrite/map、安全加固、性能、监控、容器与高可用。",
+      "articles": [
+        {
+          "id": "more-cache-parameters",
+          "title": "proxy_cache 参数详解",
+          "summary": "缓存路径、内存 zone、有效期、缓存键、绕过和禁止缓存的完整说明。",
+          "tags": [
+            "proxy_cache_path",
+            "keys_zone",
+            "缓存参数"
+          ],
+          "sections": [
+            {
+              "heading": "核心参数",
+              "body": "proxy_cache_path 定义磁盘缓存；keys_zone 是共享内存索引；inactive 控制多久未访问被淘汰；max_size 控制磁盘上限。",
+              "code": "http {\n    proxy_cache_path E:/nginx/cache levels=1:2\n                     keys_zone=cache_one:100m\n                     inactive=1d max_size=10g\n                     use_temp_path=off;\n\n    server {\n        location / {\n            proxy_pass http://127.0.0.1:8080;\n            proxy_cache cache_one;\n            proxy_cache_key $scheme$proxy_host$uri$is_args$args;\n            proxy_cache_valid 200 301 302 24h;\n            proxy_cache_valid 404 1m;\n        }\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "绕过与禁止缓存",
+              "body": "proxy_cache_bypass 控制这次请求跳过缓存读取；proxy_no_cache 控制这次响应不写入缓存。常用于登录用户或带 no-cache 参数的请求。",
+              "code": "proxy_cache_bypass $cookie_nocache $arg_nocache $http_authorization;\nproxy_no_cache     $cookie_nocache $arg_nocache $http_authorization;",
+              "language": "nginx",
+              "note": "带 Set-Cookie 或 Authorization 的响应默认不建议缓存；用 add_header X-Cache-Status $upstream_cache_status 观察命中情况。"
+            }
+          ]
+        },
+        {
+          "id": "more-cache-ops",
+          "title": "缓存命中、清理与观察",
+          "summary": "通过响应头、日志和目录清理判断缓存是否工作，以及如何让内容立即更新。",
+          "tags": [
+            "缓存命中",
+            "X-Cache-Status",
+            "缓存清理"
+          ],
+          "sections": [
+            {
+              "heading": "观察命中状态",
+              "body": "upstream_cache_status 可能是 MISS、HIT、EXPIRED、STALE、BYPASS。把它加到响应头或日志，便于确认缓存效果。",
+              "code": "add_header X-Cache-Status $upstream_cache_status always;\nlog_format cache '$remote_addr \"$request\" $status '\n                 'cache=$upstream_cache_status rt=$request_time';\naccess_log logs/cache.log cache;",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "更新与清理",
+              "body": "最安全的清理方式是修改 proxy_cache_key 或删除对应缓存文件后 reload；需要精确清理时可用第三方 cache_purge 模块。",
+              "code": "# 确认缓存目录后停止 Nginx，清理对应站点缓存，再启动\nnginx -s quit\nrm -rf E:/nginx/cache/*\nnginx",
+              "language": "bash",
+              "note": "不要直接删除正在使用的缓存索引；生产环境应先在低峰期验证。"
+            }
+          ]
+        },
+        {
+          "id": "more-rewrite",
+          "title": "rewrite 与 flag",
+          "summary": "rewrite 用于改写 URI，flag 决定是否重新匹配 location、是否返回重定向。",
+          "tags": [
+            "rewrite",
+            "last",
+            "break",
+            "permanent"
+          ],
+          "sections": [
+            {
+              "heading": "常用写法",
+              "body": "last 用新 URI 重新匹配 location；break 停止当前 rewrite；permanent 返回 301；redirect 返回 302。",
+              "code": "# 旧链接永久跳转\nrewrite ^/old/(.*)$ /new/$1 permanent;\n\n# 用户 ID 重写到查询参数\nrewrite ^/users/([0-9]+)$ /profile?id=$1 last;\n\n# 单页应用内部重写\nrewrite ^ /index.html break;",
+              "language": "nginx",
+              "note": "rewrite 和 return 都能做跳转，优先用 return 表达简单重定向，语义更清晰。"
+            }
+          ]
+        },
+        {
+          "id": "more-if",
+          "title": "if 的陷阱与替代方案",
+          "summary": "location 中的 if 容易产生意外行为，优先使用 return、try_files、map 和 limit_except。",
+          "tags": [
+            "if",
+            "try_files",
+            "map"
+          ],
+          "sections": [
+            {
+              "heading": "为什么 if is evil",
+              "body": "if 在 location 中会创建隐式嵌套配置，部分指令组合会失效。简单判断只做 return 或 rewrite，复杂条件用 map。",
+              "code": "# 不推荐：复杂 if 嵌套\n# if ($host = example.com) { ... }\n\n# 推荐：直接 return\nif ($host = example.com) {\n    return 301 https://www.example.com$request_uri;\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "推荐替代",
+              "body": "用 map 计算变量，用 try_files 处理文件回退，用 limit_except 限制方法。",
+              "code": "map $http_user_agent $is_bot {\n    default 0;\n    \"~*bot|crawler\" 1;\n}\n\nlocation / {\n    if ($is_bot) { return 403; }\n    try_files $uri $uri/ =404;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-map",
+          "title": "map 变量映射",
+          "summary": "根据 Host、URI、User-Agent 等变量计算新变量，替代复杂的 if 判断。",
+          "tags": [
+            "map",
+            "变量",
+            "条件"
+          ],
+          "sections": [
+            {
+              "heading": "map 示例",
+              "body": "map 只在变量被引用时求值，结果会缓存。适合做域名到目录、UA 判断、日志开关等映射。",
+              "code": "map $host $site_root {\n    hostnames;\n    default      E:/www/default;\n    example.com  E:/www/example;\n    *.blog.com   E:/www/blog;\n}\n\nmap $request_uri $loggable {\n    default 1;\n    ~*\\.(png|jpg|css|js)$ 0;\n}\n\nserver {\n    root $site_root;\n    access_log logs/access.log main if=$loggable;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-geo",
+          "title": "geo 按客户端 IP 分组",
+          "summary": "根据来源 IP 生成变量，用于内网白名单、地区分流或访问控制。",
+          "tags": [
+            "geo",
+            "IP",
+            "白名单"
+          ],
+          "sections": [
+            {
+              "heading": "geo 白名单",
+              "body": "geo 定义在 http 块，default 为默认值；include 可以加载外部 IP 段文件。server 中直接判断变量。",
+              "code": "geo $allowed {\n    default 0;\n    127.0.0.1/32 1;\n    192.168.0.0/16 1;\n    include E:/nginx/conf/whitelist.conf;\n}\n\nserver {\n    if ($allowed = 0) {\n        return 403;\n    }\n}",
+              "language": "nginx",
+              "note": "geo 依赖真实客户端 IP；如果前面有代理，先配置 real_ip。"
+            }
+          ]
+        },
+        {
+          "id": "more-split-clients",
+          "title": "split_clients 灰度与 A/B",
+          "summary": "按固定比例把客户端稳定分配到不同 upstream，实现灰度发布。",
+          "tags": [
+            "灰度",
+            "split_clients",
+            "A/B"
+          ],
+          "sections": [
+            {
+              "heading": "按比例分流",
+              "body": "同一个 key 会稳定落到同一组，适合按 IP 或用户 ID 做灰度。比例总和不必等于 100%，剩余落到 *。",
+              "code": "split_clients \"$remote_addr\" $variant {\n    10%     new_backend;\n    *       old_backend;\n}\n\nupstream new_backend { server 127.0.0.1:8081; }\nupstream old_backend { server 127.0.0.1:8080; }\n\nserver {\n    location / {\n        proxy_pass http://$variant;\n    }\n}",
+              "language": "nginx",
+              "note": "灰度期间要同时观察两组日志、错误率和业务指标，并准备好快速回滚。"
+            }
+          ]
+        },
+        {
+          "id": "more-sub-filter",
+          "title": "sub_filter 响应内容替换",
+          "summary": "在 Nginx 层替换后端返回的 HTML 字符串，适合临时改链接或注入标记。",
+          "tags": [
+            "sub_filter",
+            "响应替换"
+          ],
+          "sections": [
+            {
+              "heading": "替换示例",
+              "body": "sub_filter 只处理文本响应，默认只替换第一个匹配；sub_filter_once off 替换全部。必须确保响应未被压缩或已正确解压。",
+              "code": "location / {\n    proxy_pass http://127.0.0.1:8080;\n    sub_filter 'http://old.example.com' 'https://new.example.com';\n    sub_filter_once off;\n    sub_filter_types text/html text/css;\n}",
+              "language": "nginx",
+              "note": "sub_filter 会增加响应处理成本，复杂改写应在应用层完成。"
+            }
+          ]
+        },
+        {
+          "id": "more-njs",
+          "title": "njs：在 Nginx 中运行 JavaScript",
+          "summary": "官方轻量 JS 引擎，可做请求改写、鉴权和响应处理。",
+          "tags": [
+            "njs",
+            "JavaScript",
+            "模块"
+          ],
+          "sections": [
+            {
+              "heading": "加载与使用",
+              "body": "需要编译或安装 njs 模块，load_module 加载后在 location 中用 js_content 调用 JS 函数。",
+              "code": "load_module modules/ngx_http_js_module.so;\njs_import auth from E:/nginx/njs/auth.js;\n\nlocation /api/ {\n    js_content auth.handler;\n}",
+              "language": "nginx",
+              "note": "njs 不是 Node.js，不能直接使用 npm 包；复杂网关逻辑可考虑 OpenResty/Lua。"
+            }
+          ]
+        },
+        {
+          "id": "more-security-headers",
+          "title": "安全响应头与 CSP",
+          "summary": "增加 nosniff、X-Frame-Options、Referrer-Policy、CSP 等响应头，降低 XSS 和点击劫持风险。",
+          "tags": [
+            "安全头",
+            "CSP",
+            "X-Frame-Options"
+          ],
+          "sections": [
+            {
+              "heading": "常用安全头",
+              "body": "add_header 的 always 参数保证错误响应也带安全头。CSP 配置错误会导致页面白屏，建议先用 Report-Only 观察。",
+              "code": "server {\n    server_tokens off;\n\n    add_header X-Content-Type-Options nosniff always;\n    add_header X-Frame-Options SAMEORIGIN always;\n    add_header Referrer-Policy strict-origin-when-cross-origin always;\n    add_header Permissions-Policy \"camera=(), microphone=(), geolocation=()\" always;\n    add_header Content-Security-Policy \"default-src 'self'; img-src 'self' data:; script-src 'self'; object-src 'none'; frame-ancestors 'self'\" always;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-hardening",
+          "title": "Nginx 安全加固清单",
+          "summary": "隐藏版本、限制方法、拦截敏感路径、限制请求体，减少常见攻击面。",
+          "tags": [
+            "安全",
+            "server_tokens",
+            "敏感路径"
+          ],
+          "sections": [
+            {
+              "heading": "基础加固",
+              "body": "不要只依赖 Nginx 安全头；后端鉴权、HTTPS、最小权限和及时升级同样重要。",
+              "code": "server {\n    server_tokens off;\n    client_max_body_size 10m;\n    client_body_buffer_size 16k;\n    client_header_buffer_size 1k;\n    large_client_header_buffers 4 16k;\n    client_body_timeout 15s;\n    client_header_timeout 15s;\n\n    if ($request_method !~ ^(GET|HEAD|POST|PUT|DELETE|OPTIONS)$) {\n        return 405;\n    }\n\n    location ~* /(\\.git|\\.env|wp-admin|phpmyadmin) {\n        return 404;\n    }\n}",
+              "language": "nginx",
+              "note": "修改安全策略前先确认业务依赖，避免误拦截正常接口。"
+            }
+          ]
+        },
+        {
+          "id": "more-auth",
+          "title": "Basic Auth 与后端鉴权",
+          "summary": "用 auth_basic 做简单的访问保护；复杂登录、JWT、权限校验应交给后端或 auth_request。",
+          "tags": [
+            "auth_basic",
+            "鉴权",
+            "htpasswd"
+          ],
+          "sections": [
+            {
+              "heading": "基本认证",
+              "body": "使用 htpasswd 生成密码文件，auth_basic_user_file 指定路径。适合后台入口的临时保护，不适合作为完整用户系统。",
+              "code": "location /admin/ {\n    auth_basic \"Restricted\";\n    auth_basic_user_file E:/nginx/conf/.htpasswd;\n    proxy_pass http://127.0.0.1:8080;\n}",
+              "language": "nginx",
+              "note": "Windows 可用 Apache htpasswd 或在线工具生成密码文件；不要提交到公开仓库。"
+            }
+          ]
+        },
+        {
+          "id": "more-rate-limit-principle",
+          "title": "限流令牌桶与 burst 行为",
+          "summary": "理解 rate、burst、nodelay 的关系，避免把正常用户误伤。",
+          "tags": [
+            "limit_req",
+            "令牌桶",
+            "burst"
+          ],
+          "sections": [
+            {
+              "heading": "令牌桶模型",
+              "body": "rate 是每秒补充的令牌数，burst 是桶容量。未加 nodelay 时超出速率的请求会排队；加 nodelay 后突发请求立即处理，超过 burst 才拒绝。",
+              "code": "limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;\n\nlocation /api/ {\n    limit_req zone=api burst=20 nodelay;\n    limit_req_status 429;\n    proxy_pass http://127.0.0.1:8080;\n}",
+              "language": "nginx",
+              "note": "按用户或 API Key 限流时，把 key 换成 $http_authorization 或 $arg_apikey；注意日志中不要泄露完整 token。"
+            }
+          ]
+        },
+        {
+          "id": "more-performance",
+          "title": "性能调优：worker、连接与内核",
+          "summary": "从 worker 数量、连接上限、文件描述符和内核参数入手，先测量再调优。",
+          "tags": [
+            "性能",
+            "worker_processes",
+            "worker_connections"
+          ],
+          "sections": [
+            {
+              "heading": "Nginx 配置",
+              "body": "worker_processes 通常设为 auto；worker_connections 是单 worker 并发连接上限。理论并发约为两者乘积，但受文件描述符和后端能力限制。",
+              "code": "worker_processes auto;\nworker_cpu_affinity auto;\nworker_rlimit_nofile 100000;\n\nevents {\n    worker_connections 10240;\n    multi_accept on;\n    use epoll;\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "系统层参数",
+              "body": "只改 Nginx 不够，Linux 的文件描述符、somaxconn 和端口范围也要配套调整。修改 sysctl 前先评估安全影响。",
+              "code": "# /etc/security/limits.conf\nnginx soft nofile 100000\nnginx hard nofile 100000\n\n# /etc/sysctl.conf\nnet.core.somaxconn = 65535\nnet.core.netdev_max_backlog = 65535\nnet.ipv4.tcp_tw_reuse = 1\nfs.file-max = 1000000",
+              "language": "text",
+              "note": "调优遵循单变量原则，并用 p99 延迟和错误率验证，不要只看瞬时 QPS。"
+            }
+          ]
+        },
+        {
+          "id": "more-sendfile",
+          "title": "零拷贝、sendfile 与异步 I/O",
+          "summary": "静态文件性能相关指令：sendfile、tcp_nopush、aio、directio 的适用场景。",
+          "tags": [
+            "sendfile",
+            "零拷贝",
+            "aio"
+          ],
+          "sections": [
+            {
+              "heading": "小文件与大文件",
+              "body": "sendfile 让小文件走内核零拷贝；tcp_nopush 攒包减少小包；大文件可用 directio 绕过页缓存，避免挤掉热点缓存。",
+              "code": "sendfile on;\ntcp_nopush on;\ntcp_nodelay on;\nkeepalive_timeout 65;\nkeepalive_requests 1000;\n\nlocation /download/ {\n    aio threads;\n    directio 8m;\n    output_buffers 2 128k;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-log-format",
+          "title": "日志中的上游耗时分析",
+          "summary": "通过 request_time、upstream_connect_time、upstream_header_time、upstream_response_time 区分慢在哪一段。",
+          "tags": [
+            "日志",
+            "upstream_response_time",
+            "排障"
+          ],
+          "sections": [
+            {
+              "heading": "自定义格式",
+              "body": "urt 远大于 uht 说明后端处理慢；uct 大说明连接后端慢；request_time 大但 upstream 时间小，可能是客户端网络慢或响应体大。",
+              "code": "log_format detail '$remote_addr \"$request\" $status '\n                   'rt=$request_time '\n                   'uct=$upstream_connect_time '\n                   'uht=$upstream_header_time '\n                   'urt=$upstream_response_time '\n                   'upstream=$upstream_addr';\n\naccess_log logs/detail.log detail buffer=64k flush=1s;",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-monitor",
+          "title": "stub_status 与 Prometheus 监控",
+          "summary": "开启 Nginx 状态页，观察连接数、请求数和等待连接，再接入 Prometheus/Grafana。",
+          "tags": [
+            "stub_status",
+            "Prometheus",
+            "监控"
+          ],
+          "sections": [
+            {
+              "heading": "状态页",
+              "body": "stub_status 只允许本机或监控网段访问。Active connections、Reading/Writing/Waiting 是最核心的实时指标。",
+              "code": "location /nginx_status {\n    stub_status;\n    allow 127.0.0.1;\n    allow 10.0.0.0/8;\n    deny all;\n}",
+              "language": "nginx",
+              "note": "Waiting 高通常是 keepalive 空闲连接；Writing 高说明响应发送慢；Reading 高说明请求读取或处理中。"
+            },
+            {
+              "heading": "Prometheus exporter",
+              "body": "用 nginx-prometheus-exporter 抓取状态页，再在 Grafana 中配置告警。",
+              "code": "nginx-prometheus-exporter -nginx.scrape-uri=http://127.0.0.1/nginx_status",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-logrotate",
+          "title": "日志轮转 logrotate",
+          "summary": "按天切割 Nginx 日志，压缩旧文件并通知 Nginx 重新打开日志，避免磁盘被写满。",
+          "tags": [
+            "logrotate",
+            "日志切割",
+            "USR1"
+          ],
+          "sections": [
+            {
+              "heading": "logrotate 配置",
+              "body": "postrotate 中向 master 发送 USR1，让 Nginx 写新文件。没有 USR1 时，Nginx 可能继续写已删除的旧文件。",
+              "code": "/var/log/nginx/*.log {\n    daily\n    missingok\n    rotate 14\n    compress\n    delaycompress\n    notifempty\n    sharedscripts\n    postrotate\n        [ -f /var/run/nginx.pid ] && kill -USR1 $(cat /var/run/nginx.pid)\n    endscript\n}",
+              "language": "text",
+              "note": ""
+            },
+            {
+              "heading": "Windows 日志",
+              "body": "Windows 可用任务计划 + PowerShell 按日期重命名日志，然后执行 nginx -s reopen。不要在 Nginx 运行时直接删除正在写入的文件。",
+              "code": "Move-Item C:\\nginx\\logs\\access.log C:\\nginx\\logs\\access-$(Get-Date -Format yyyyMMdd).log\n& C:\\nginx\\nginx.exe -s reopen",
+              "language": "powershell",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-stream",
+          "title": "四层 TCP/UDP 代理 stream",
+          "summary": "用 stream 块代理 MySQL、Redis、SSH 等非 HTTP 服务，没有 location 和 HTTP 头。",
+          "tags": [
+            "stream",
+            "TCP",
+            "UDP",
+            "MySQL"
+          ],
+          "sections": [
+            {
+              "heading": "stream 配置",
+              "body": "stream 与 http 同级。适合四层转发和负载均衡，不支持 HTTP 语义；需要真实 IP 时配合 proxy_protocol。",
+              "code": "stream {\n    upstream mysql_servers {\n        server 10.0.0.21:3306;\n        server 10.0.0.22:3306 backup;\n    }\n\n    server {\n        listen 3306;\n        proxy_pass mysql_servers;\n        proxy_connect_timeout 5s;\n        proxy_timeout 300s;\n    }\n}",
+              "language": "nginx",
+              "note": "需要编译时加 --with-stream；UDP 使用 listen 53 udp。"
+            }
+          ]
+        },
+        {
+          "id": "more-real-ip",
+          "title": "代理后获取真实客户端 IP",
+          "summary": "使用 real_ip 模块解析 X-Forwarded-For 或 PROXY protocol，避免日志和限流都针对代理 IP。",
+          "tags": [
+            "real_ip",
+            "X-Forwarded-For",
+            "proxy_protocol"
+          ],
+          "sections": [
+            {
+              "heading": "信任代理",
+              "body": "set_real_ip_from 只应填写可信代理网段，real_ip_header 指定来源头。不要把整个公网设为可信，否则客户端可以伪造 IP。",
+              "code": "set_real_ip_from 10.0.0.0/8;\nset_real_ip_from 172.16.0.0/12;\nreal_ip_header X-Forwarded-For;\nreal_ip_recursive on;\n\nserver {\n    listen 80;\n    location / {\n        proxy_set_header X-Real-IP $remote_addr;\n        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;\n        proxy_pass http://127.0.0.1:8080;\n    }\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "PROXY protocol",
+              "body": "云负载均衡或 HAProxy 可以发送 PROXY protocol。开启后该监听端口的所有连接都必须带协议头，否则握手失败。",
+              "code": "listen 80 proxy_protocol;\nset_real_ip_from 10.0.0.0/8;\nreal_ip_header proxy_protocol;",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-docker",
+          "title": "Docker Compose 运行 Nginx",
+          "summary": "用 volume 挂载配置、证书和静态文件，把 Nginx 作为容器入口反向代理应用容器。",
+          "tags": [
+            "Docker",
+            "compose",
+            "volume"
+          ],
+          "sections": [
+            {
+              "heading": "compose 示例",
+              "body": "配置文件建议只读挂载；修改后执行 nginx -t 和 reload。容器内不要直接编辑挂载文件，容易与宿主机版本不一致。",
+              "code": "services:\n  nginx:\n    image: nginx:1.28-alpine\n    ports:\n      - \"80:80\"\n      - \"443:443\"\n    volumes:\n      - ./nginx/conf.d:/etc/nginx/conf.d:ro\n      - ./nginx/ssl:/etc/nginx/ssl:ro\n      - ./www:/usr/share/nginx/html:ro\n    depends_on:\n      - app\n\n  app:\n    image: myapp:latest\n    expose:\n      - \"8080\"",
+              "language": "yaml",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-k8s",
+          "title": "Kubernetes Ingress 常用注解",
+          "summary": "Nginx Ingress Controller 通过注解控制超时、限流、会话保持和灰度。",
+          "tags": [
+            "Kubernetes",
+            "Ingress",
+            "灰度"
+          ],
+          "sections": [
+            {
+              "heading": "常用注解",
+              "body": "注解名称取决于 Ingress Controller 版本，部署前确认官方文档。频繁 reload 会影响长连接，变更应控制节奏。",
+              "code": "nginx.ingress.kubernetes.io/proxy-read-timeout: \"60\"\nnginx.ingress.kubernetes.io/proxy-body-size: \"100m\"\nnginx.ingress.kubernetes.io/limit-rps: \"10\"\nnginx.ingress.kubernetes.io/affinity: \"cookie\"\nnginx.ingress.kubernetes.io/canary: \"true\"\nnginx.ingress.kubernetes.io/canary-weight: \"20\"",
+              "language": "yaml",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-ha",
+          "title": "Keepalived 与高可用",
+          "summary": "两台 Nginx 通过 VIP 做主备，主节点故障时虚拟 IP 自动漂移。",
+          "tags": [
+            "Keepalived",
+            "高可用",
+            "VIP"
+          ],
+          "sections": [
+            {
+              "heading": "Keepalived 要点",
+              "body": "priority 决定主备，track_script 监控 Nginx 进程；nopreempt 可避免主节点恢复后抢占。配置和证书要同步，避免主备漂移后配置不一致。",
+              "code": "vrrp_instance VI_1 {\n    state MASTER\n    interface eth0\n    virtual_router_id 51\n    priority 150\n    virtual_ipaddress {\n        10.0.0.100/24\n    }\n    track_script {\n        chk_nginx\n    }\n}\n\nvrrp_script chk_nginx {\n    script \"pgrep nginx || exit 1\"\n    interval 2\n    fall 2\n    rise 2\n}",
+              "language": "text",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-hls",
+          "title": "HLS 与媒体静态分发",
+          "summary": "m3u8 和 ts 分片本质是静态文件，Nginx 负责分发、缓存和跨域；切片逻辑通常由转码服务负责。",
+          "tags": [
+            "HLS",
+            "m3u8",
+            "视频"
+          ],
+          "sections": [
+            {
+              "heading": "静态分发",
+              "body": "为 m3u8 设置短缓存或不缓存，为 ts 分片设置较长缓存。跨域播放要允许前端域名访问。",
+              "code": "location /hls/ {\n    root E:/media;\n    add_header Cache-Control \"no-cache\" always;\n}\n\nlocation ~* \\.(ts|m4s)$ {\n    root E:/media;\n    expires 1h;\n    add_header Access-Control-Allow-Origin https://player.example.com always;\n}",
+              "language": "nginx",
+              "note": "低延迟直播需要 LL-HLS 等专门方案，普通 Nginx 静态分发不负责切片。"
+            }
+          ]
+        },
+        {
+          "id": "more-errors",
+          "title": "常见错误码排查",
+          "summary": "403、404、413、499、502、504 的常见原因和处理顺序。",
+          "tags": [
+            "403",
+            "404",
+            "413",
+            "502",
+            "504"
+          ],
+          "sections": [
+            {
+              "heading": "状态码排查表",
+              "body": "先看 error_log 的具体错误，再检查路径、权限、后端进程、超时和请求体大小。不要只凭状态码猜原因。",
+              "code": "403  路径不存在、Nginx 用户无读权限、目录索引被禁用、allow/deny 拒绝\n404  root/alias 拼错、location 不匹配、文件确实不存在、SPA 未配置 try_files\n413  client_max_body_size 太小，或上游网关限制更小\n499  客户端主动断开，常见于后端响应太慢、页面跳转或用户取消\n502  Nginx 连不上后端、后端崩溃、端口错误、上游协议不匹配\n504  Nginx 等待后端超时，检查 proxy_read_timeout 和后端处理时间",
+              "language": "text",
+              "note": ""
+            },
+            {
+              "heading": "排查顺序",
+              "body": "从 Nginx 错误日志开始，再用 curl 直连后端，最后检查网络、防火墙和 DNS。",
+              "code": "tail -n 100 /var/log/nginx/error.log\ncurl -v http://127.0.0.1:8080/health\nss -lntp | grep 8080",
+              "language": "bash",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-http2",
+          "title": "HTTP/2 与 HTTPS 性能",
+          "summary": "HTTP/2 多路复用可以减少连接开销；开启前确认 Nginx 版本和 listen 语法。",
+          "tags": [
+            "HTTP/2",
+            "https",
+            "性能"
+          ],
+          "sections": [
+            {
+              "heading": "HTTP/2 写法",
+              "body": "Nginx 1.25.1 及以上推荐单独写 http2 on；旧版本使用 listen 443 ssl http2。HTTP/2 需要 HTTPS（浏览器实现）。",
+              "code": "server {\n    listen 443 ssl;\n    http2 on;\n    server_name example.com;\n\n    ssl_certificate     E:/nginx/ssl/example.com.pem;\n    ssl_certificate_key E:/nginx/ssl/example.com-key.pem;\n    ssl_protocols TLSv1.2 TLSv1.3;\n}",
+              "language": "nginx",
+              "note": "如果前面有 CDN/负载均衡，确认它们也支持并开启 HTTP/2。"
+            }
+          ]
+        },
+        {
+          "id": "more-upstream-keepalive",
+          "title": "upstream 长连接复用",
+          "summary": "复用 Nginx 到后端的连接，降低握手和 TIME_WAIT，提高高并发下的效率。",
+          "tags": [
+            "upstream",
+            "keepalive",
+            "连接复用"
+          ],
+          "sections": [
+            {
+              "heading": "keepalive 配置",
+              "body": "upstream 中 keepalive 是空闲连接池大小；同时设置 proxy_http_version 1.1 并清空 Connection 头。",
+              "code": "upstream backend {\n    server 127.0.0.1:8080;\n    server 127.0.0.1:8081;\n    keepalive 64;\n}\n\nlocation / {\n    proxy_pass http://backend;\n    proxy_http_version 1.1;\n    proxy_set_header Connection \"\";\n}",
+              "language": "nginx",
+              "note": "后端也要支持 keepalive；如果后端主动关闭连接，可能出现偶发 502，需要调整后端超时。"
+            }
+          ]
+        },
+        {
+          "id": "more-architecture",
+          "title": "Nginx 架构：master、worker 与事件驱动",
+          "summary": "理解少量 worker、非阻塞 I/O、reload 零中断和共享内存，是性能调优和排错的基础。",
+          "tags": [
+            "架构",
+            "master",
+            "worker",
+            "epoll"
+          ],
+          "sections": [
+            {
+              "heading": "进程模型",
+              "body": "master 以高权限启动，负责读取配置、绑定端口、fork worker 和接收信号；worker 以普通用户运行，每个 worker 一个事件循环，用 epoll/kqueue 处理大量连接。reload 时 master 用新配置启动新 worker，旧 worker 处理完在途请求后退出。",
+              "code": "master\n├── worker 1  ── epoll 事件循环\n├── worker 2  ── epoll 事件循环\n└── cache manager / cache loader",
+              "language": "text",
+              "note": "worker 数量通常等于 CPU 核数；真正的并发能力还受 worker_connections、文件描述符和后端限制。"
+            },
+            {
+              "heading": "共享内存与限流",
+              "body": "limit_req_zone、limit_conn_zone、proxy_cache_path 的 keys_zone、upstream zone 都使用共享内存，让多个 worker 共享计数、缓存索引和健康状态。",
+              "code": "# 这些 zone 都是跨 worker 共享的\nlimit_req_zone $binary_remote_addr zone=req:10m rate=10r/s;\nproxy_cache_path E:/nginx/cache keys_zone=cache:100m;",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-origin-restrict",
+          "title": "仅允许指定网站或浏览器扩展请求",
+          "summary": "通过 Origin、Referer、自定义 Header、Token 和 IP 限制请求来源，并理解这些手段的边界。",
+          "tags": [
+            "Origin",
+            "Referer",
+            "扩展",
+            "Token"
+          ],
+          "sections": [
+            {
+              "heading": "限制网站来源",
+              "body": "网页请求可以校验 Origin；Referer 可能为空或被伪造。Origin 限制必须配合后端 Token 校验和 HTTPS。",
+              "code": "location /api/ {\n    if ($http_origin !~* ^(https://app\\.example\\.com|https://www\\.example\\.com)$) {\n        return 403;\n    }\n\n    add_header Access-Control-Allow-Origin $http_origin always;\n    add_header Access-Control-Allow-Methods \"GET, POST, OPTIONS\" always;\n    add_header Access-Control-Allow-Headers \"Content-Type, Authorization, X-Extension-ID\" always;\n\n    if ($request_method = OPTIONS) {\n        return 204;\n    }\n\n    proxy_pass http://127.0.0.1:3000;\n}",
+              "language": "nginx",
+              "note": "curl、Postman 等工具可以伪造请求头，Nginx 限制只能提高攻击成本，不能替代后端鉴权。"
+            },
+            {
+              "heading": "限制浏览器扩展",
+              "body": "扩展可以发送自定义 X-* 请求头，Nginx 校验扩展 ID 和 Token；User-Agent 只能作为辅助，不能作为安全边界。",
+              "code": "location /extension/ {\n    if ($http_x_extension_id != \"ext_abc123\") {\n        return 403;\n    }\n    if ($http_x_auth_token != \"replace-with-strong-token\") {\n        return 403;\n    }\n    if ($http_user_agent !~* \"Edg/|Chrome/\") {\n        return 403;\n    }\n\n    proxy_pass http://127.0.0.1:3001;\n}",
+              "language": "nginx",
+              "note": "硬编码 Token 仍可能被提取，生产环境建议使用短期 Token、签名和服务器端校验。"
+            }
+          ]
+        },
+        {
+          "id": "more-proxy-slash-deep",
+          "title": "proxy_pass 斜杠组合与双斜杠问题",
+          "summary": "用 8 种组合和表格彻底理解 location、proxy_pass 斜杠对最终转发地址的影响。",
+          "tags": [
+            "proxy_pass",
+            "双斜杠",
+            "location"
+          ],
+          "sections": [
+            {
+              "heading": "四种基础组合",
+              "body": "假设请求是 /v1/pt/apply/page。proxy_pass 端口后没有任何字符时，原 URI 会完整追加；端口后有目录或 / 时，会用该目录替换 location 匹配部分。",
+              "code": "# 1) location /v1     proxy_pass http://127.0.0.1:8899\n#    -> http://127.0.0.1:8899/v1/pt/apply/page\n# 2) location /v1/    proxy_pass http://127.0.0.1:8899\n#    -> http://127.0.0.1:8899/v1/pt/apply/page\n# 3) location /v1     proxy_pass http://127.0.0.1:8899/\n#    -> http://127.0.0.1:8899//pt/apply/page  （双斜杠）\n# 4) location /v1/    proxy_pass http://127.0.0.1:8899/\n#    -> http://127.0.0.1:8899/pt/apply/page",
+              "language": "text",
+              "note": "location 和 proxy_pass 都带斜杠通常最安全；只带一边可能产生双斜杠或路径拼接错误。"
+            },
+            {
+              "heading": "推荐规范",
+              "body": "需要去掉 location 前缀时，两边都带斜杠；需要保留前缀时，proxy_pass 不带 URI；需要追加固定基础路径时，proxy_pass 写完整基础路径并带斜杠。",
+              "code": "# 去掉 /api\nlocation /api/ {\n    proxy_pass http://127.0.0.1:8080/;\n}\n\n# 保留 /api\nlocation /api/ {\n    proxy_pass http://127.0.0.1:8080;\n}\n\n# 追加 /nacos/v1/\nlocation /nacos/v1/ {\n    proxy_pass http://127.0.0.1:8848/nacos/v1/;\n}",
+              "language": "nginx",
+              "note": ""
+            }
+          ]
+        },
+        {
+          "id": "more-maintenance",
+          "title": "维护页、动静分离与多端口站点",
+          "summary": "用临时 rewrite 显示维护页，静态资源由 Nginx 直接返回，动态接口代理到后端。",
+          "tags": [
+            "维护页",
+            "动静分离",
+            "多端口"
+          ],
+          "sections": [
+            {
+              "heading": "维护页",
+              "body": "维护时把所有请求内部重写到维护页，客户端 URL 不变；维护结束后注释该行并 reload。注意不要把静态资源也一起重写。",
+              "code": "location / {\n    # 维护期间启用\n    # rewrite ^(.*)$ /maintenance.html break;\n    try_files $uri $uri/ /index.html;\n}",
+              "language": "nginx",
+              "note": ""
+            },
+            {
+              "heading": "动静分离与多端口",
+              "body": "静态文件由 Nginx 直接读取，接口按路径代理到不同后端；同一 IP 可以用不同端口托管多个站点。",
+              "code": "server {\n    listen 8080;\n    server_name _;\n    root E:/www/blog;\n    index index.html;\n}\n\nserver {\n    listen 8081;\n    server_name _;\n    root E:/www/live;\n    index index.html;\n}\n\nlocation /api/ {\n    proxy_pass http://127.0.0.1:3000/;\n}\n\nlocation ~* \\.(html|css|js|png|jpg|svg|woff2?)$ {\n    root E:/www/static;\n    expires 7d;\n}",
+              "language": "nginx",
+              "note": "云服务器还需要在安全组/防火墙中放行对应端口。"
+            }
+          ]
+        },
+        {
+          "id": "more-source",
+          "title": "知识库来源与学习路线",
+          "summary": "本知识库整合的语雀文档、推荐学习顺序和本地实践建议。",
+          "tags": [
+            "来源",
+            "学习路线",
+            "语雀"
+          ],
+          "sections": [
+            {
+              "heading": "内容来源",
+              "body": "以下文档来自语雀 fileceo/lks2x5 空间，本知识库对其中的知识点和示例进行了整合、去重和补充。建议按“基础结构 → 常用配置 → 反向代理/HTTPS → 缓存与安全 → 性能与高可用”的顺序学习。",
+              "code": "Nginx 配置详解\nNginx 配置指南（全网最详细）\nNginx 反向代理路径最后加反斜杠和不加反斜杠有什么区别\nNginx 带不带斜杆的区别最全分析\nNginx 域名路径反向代理到本地服务器指定端口\nNginx 开启 https 443 端口\nNginx 反向代理缓存（proxy_cache）\nNginx 常用命令\nNginx 仅限指定的网站或浏览器扩展发送请求\nNginx 添加子配置文件 conf\nNginx 高级篇 / Nginx 基础篇\nNginx 配置详解（精简版）\nNginx 反向代理、HTTPS、缓存优化一篇就够了",
+              "language": "text",
+              "note": ""
+            },
+            {
+              "heading": "本地实践建议与原文链接",
+              "body": "在 Windows 本地开发时，优先用 8080 等高端口和 hosts 做本地域名；修改配置后先 nginx -t，再 reload；把站点拆到 hostsmanage.d 等子目录，便于回滚和版本管理。以下为知识库参考的语雀文档链接。",
+              "code": "Nginx 配置详解\nhttps://www.yuque.com/fileceo/lks2x5/rma0l0wrpq7ht1l8\n\nNginx 配置指南（全网最详细）\nhttps://www.yuque.com/fileceo/lks2x5/rmrbg1m4y1r3srt9\n\nNginx 反向代理 路径最后加反斜杠和不加反斜杠有什么区别\nhttps://www.yuque.com/fileceo/lks2x5/oboilzhgwxkltgn2\n\nNginx 带不带斜杆的区别最全分析\nhttps://www.yuque.com/fileceo/lks2x5/zo9fom6olzxld3lo\n\nNginx 域名路径 反向代理到本地服务器指定端口\nhttps://www.yuque.com/fileceo/lks2x5/rl7pwtsun7yllw7f\n\nNginx 开启 https 443 端口\nhttps://www.yuque.com/fileceo/lks2x5/cssowu3nkhkoz4au\n\nNginx 反向代理缓存（proxy_cache）\nhttps://www.yuque.com/fileceo/lks2x5/svqm4pltgq0nkh1g\n\nNginx 常用命令\nhttps://www.yuque.com/fileceo/lks2x5/chqlxu6bb61d2mhl\n\nNginx 仅限指定的网站或浏览器扩展发送请求\nhttps://www.yuque.com/fileceo/lks2x5/vphr1m1833f8a99h\n\nNginx 添加子配置文件 conf\nhttps://www.yuque.com/fileceo/lks2x5/zhfpy36e0gyn8rs3\n\nnginx 高级篇\nhttps://www.yuque.com/fileceo/lks2x5/qyv6lelmixnvbdx3\n\nnginx 基础篇\nhttps://www.yuque.com/fileceo/lks2x5/lgw25rx5ig44tqbf\n\nNginx 配置详解（精简版）\nhttps://www.yuque.com/fileceo/lks2x5/lozm50srgfz56bco\n\nNginx 反向代理、HTTPS、缓存优化一篇就够了\nhttps://www.yuque.com/fileceo/lks2x5/ld5a3opmv1gl3mxm",
+              "language": "text",
+              "note": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

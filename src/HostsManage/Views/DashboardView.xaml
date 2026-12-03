@@ -1,0 +1,363 @@
+<UserControl x:Class="HostsManage.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DesignHeight="720" d:DesignWidth="1080"
+             Background="Transparent">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,8,24">
+
+            <ProgressBar Height="3" IsIndeterminate="True" BorderThickness="0" Background="Transparent"
+                         Foreground="{StaticResource HmPrimaryBrush}" Margin="0,0,0,12"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- Hero -->
+            <Border CornerRadius="20" ClipToBounds="True" Height="214">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#0F766E" Offset="0" />
+                        <GradientStop Color="#0C3B3A" Offset="0.58" />
+                        <GradientStop Color="#0B1220" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <Ellipse Width="360" Height="360" Fill="#14B8A6" Opacity="0.08"
+                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-60,-80,0" />
+                    <Ellipse Width="200" Height="200" Fill="#5EEAD4" Opacity="0.05"
+                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-100,80,0" />
+                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource HmIconFont}" FontSize="150"
+                               Foreground="#FFFFFF" Opacity="0.045" HorizontalAlignment="Right"
+                               VerticalAlignment="Center" Margin="0,0,60,0" />
+
+                    <Grid Margin="28,24,28,24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <Border Background="#2AFFFFFF" CornerRadius="20" Padding="10,4" HorizontalAlignment="Left">
+                                <TextBlock Text="LOCAL DEV CONSOLE" FontFamily="Segoe UI Semibold" FontSize="9.5"
+                                           FontWeight="SemiBold" Foreground="#A7F3D0" />
+                            </Border>
+                            <TextBlock Text="让本地环境，一目了然" FontSize="27" FontWeight="SemiBold"
+                                       Foreground="White" Margin="0,12,0,0" />
+                            <TextBlock Text="集中管理局域网 hosts 映射与本地 Nginx 站点，修改后即时刷新、可回滚。"
+                                       FontSize="12.5" Foreground="#B6C6CF" Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="580" />
+                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                <Button Style="{StaticResource HmSecondaryButton}" Command="{Binding FlushDnsCommand}"
+                                        Height="34" Background="#1FFFFFFF" BorderBrush="#38FFFFFF" Foreground="White">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource HmIconFont}" FontSize="12" VerticalAlignment="Center" />
+                                        <TextBlock Text="刷新 DNS 缓存" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource HmGhostButton}" Command="{Binding RefreshDashboardCommand}"
+                                        Height="34" Margin="8,0,0,0" Foreground="#B6C6CF">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" FontFamily="{StaticResource HmIconFont}" FontSize="12" VerticalAlignment="Center" />
+                                        <TextBlock Text="重新扫描" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="24,0,4,0">
+                            <Border Background="#14FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="14" Padding="18,14" Width="190">
+                                <StackPanel>
+                                    <TextBlock Text="当前权限" FontSize="10.5" Foreground="#9CB4B7" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="#FBBF24" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsAdministrator}" Value="True">
+                                                            <Setter Property="Fill" Value="#34D399" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="{Binding PermissionText}" FontSize="14" FontWeight="SemiBold"
+                                                   Foreground="White" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                    <Button Content="切换到管理员模式" Style="{StaticResource HmGhostButton}"
+                                            Command="{Binding RestartAsAdminCommand}" Foreground="#A7F3D0"
+                                            HorizontalAlignment="Left" Margin="0,6,0,0" Padding="0" Height="24"
+                                            Visibility="{Binding IsStandardUser, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Stat cards -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource HmCardBorder}" Margin="0,0,10,0" Padding="18">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="28" Height="28" CornerRadius="8" Background="#F0FDFA">
+                                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource HmIconFont}" FontSize="12"
+                                               Foreground="{StaticResource HmPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <TextBlock Text="Hosts 记录" FontSize="12" Foreground="{StaticResource HmMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding LastRefreshedText}" FontSize="9.5" Foreground="#94A3B8" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                            <TextBlock Text="{Binding EnabledHosts}" FontFamily="Segoe UI Semibold" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource HmInkBrush}" />
+                            <TextBlock Text="{Binding TotalHosts, StringFormat= / {0} 条}" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Bottom" Margin="2,0,0,5" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding HostsStateText}" Style="{StaticResource HmMutedText}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource HmCardBorder}" Margin="0,0,10,0" Padding="18">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#EFF6FF">
+                                <TextBlock Text="&#xE968;" FontFamily="{StaticResource HmIconFont}" FontSize="12"
+                                           Foreground="#2563EB" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Nginx 站点" FontSize="12" Foreground="{StaticResource HmMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                            <TextBlock Text="{Binding EnabledSites}" FontFamily="Segoe UI Semibold" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource HmInkBrush}" />
+                            <TextBlock Text="{Binding TotalSites, StringFormat= / {0} 个}" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Bottom" Margin="2,0,0,5" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource HmMutedText}" Margin="0,4,0,0">
+                            <Run Text="{Binding PausedSites}" /><Run Text=" 暂停 · " /><Run Text="{Binding DisabledSites}" /><Run Text=" 停用" />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource HmCardBorder}" Margin="0,0,10,0" Padding="18">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#FFFBEB">
+                                <TextBlock Text="&#xE72E;" FontFamily="{StaticResource HmIconFont}" FontSize="12"
+                                           Foreground="#D97706" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="HTTPS 站点" FontSize="12" Foreground="{StaticResource HmMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                            <TextBlock Text="{Binding SslSites}" FontFamily="Segoe UI Semibold" FontSize="27" FontWeight="SemiBold" Foreground="{StaticResource HmInkBrush}" />
+                            <TextBlock Text="{Binding TotalSites, StringFormat= / {0} 个}" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Bottom" Margin="2,0,0,5" />
+                        </StackPanel>
+                        <TextBlock Text="本地开发证书与 HTTPS 入口" Style="{StaticResource HmMutedText}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="3" Style="{StaticResource HmCardBorder}" Padding="18">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#F5F3FF">
+                                <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource HmIconFont}" FontSize="12"
+                                           Foreground="#7C3AED" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <TextBlock Text="Nginx 运行状态" FontSize="12" Foreground="{StaticResource HmMutedBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,13,0,0">
+                            <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,1,7,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#F59E0B" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding NginxRunning}" Value="True">
+                                                <Setter Property="Fill" Value="#10B981" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding NginxStatusText}" FontSize="21" FontWeight="SemiBold" Foreground="{StaticResource HmInkBrush}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding NginxVersion}" Style="{StaticResource HmMutedText}" Margin="0,7,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Environment + quick actions -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource HmCardBorder}">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel>
+                                <TextBlock Text="环境状态" Style="{StaticResource HmSectionTitle}" />
+                                <TextBlock Text="当前工具所依赖的文件和运行环境" Style="{StaticResource HmMutedText}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="#F8FAFC" CornerRadius="12" Padding="10,5">
+                                <TextBlock Text="{Binding LastRefreshedText}" Style="{StaticResource HmCaptionText}" />
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource HmSeparator}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#F0FDFA" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE774;" FontFamily="{StaticResource HmIconFont}" FontSize="11"
+                                           Foreground="{StaticResource HmPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                <TextBlock Text="Windows hosts" Style="{StaticResource HmBodyText}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding HostsPath}" Style="{StaticResource HmMutedText}" FontFamily="{StaticResource HmMonoFont}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource HmGhostButton}" Command="{Binding OpenHostsFileCommand}" Content="打开" />
+                        </Grid>
+
+                        <Border Style="{StaticResource HmSeparator}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#EFF6FF" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE968;" FontFamily="{StaticResource HmIconFont}" FontSize="11"
+                                           Foreground="#2563EB" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Nginx 根目录" Style="{StaticResource HmBodyText}" FontWeight="SemiBold" />
+                                    <Border Background="#F1F5F9" CornerRadius="8" Padding="6,2" Margin="8,0,0,0">
+                                        <TextBlock Text="{Binding NginxStatusText}" FontSize="9.5" Foreground="#475569" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding NginxPath, TargetNullValue=尚未配置}" Style="{StaticResource HmMutedText}"
+                                           FontFamily="{StaticResource HmMonoFont}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource HmGhostButton}" Command="{Binding OpenNginxFolderCommand}" Content="打开" />
+                        </Grid>
+
+                        <Border Style="{StaticResource HmSeparator}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#FFFBEB" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE72E;" FontFamily="{StaticResource HmIconFont}" FontSize="11"
+                                           Foreground="#D97706" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                <TextBlock Text="权限" Style="{StaticResource HmBodyText}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding PermissionText}" Style="{StaticResource HmMutedText}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource HmGhostButton}" Command="{Binding RestartAsAdminCommand}" Content="提权"
+                                    Visibility="{Binding IsStandardUser, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
+
+                        <Border Style="{StaticResource HmSeparator}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="28" Height="28" CornerRadius="8" Background="#F5F3FF" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE8B7;" FontFamily="{StaticResource HmIconFont}" FontSize="11"
+                                           Foreground="#7C3AED" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                <TextBlock Text="应用数据与备份" Style="{StaticResource HmBodyText}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding AppDataPath}" Style="{StaticResource HmMutedText}" FontFamily="{StaticResource HmMonoFont}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource HmGhostButton}" Command="{Binding OpenAppDataCommand}" Content="打开" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource HmCardBorder}">
+                    <StackPanel>
+                        <TextBlock Text="快捷操作" Style="{StaticResource HmSectionTitle}" />
+                        <TextBlock Text="常用动作，一步到位" Style="{StaticResource HmMutedText}" Margin="0,4,0,12" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="8" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource HmTileButton}" Command="{Binding OpenHostsFileCommand}">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE774;" FontFamily="{StaticResource HmIconFont}" FontSize="17" Foreground="{StaticResource HmPrimaryBrush}" />
+                                    <TextBlock Text="打开 hosts" FontSize="12.5" FontWeight="SemiBold" Margin="0,7,0,0" />
+                                    <TextBlock Text="使用记事本查看" Style="{StaticResource HmCaptionText}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource HmTileButton}" Command="{Binding FlushDnsCommand}">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE72C;" FontFamily="{StaticResource HmIconFont}" FontSize="17" Foreground="#2563EB" />
+                                    <TextBlock Text="刷新 DNS" FontSize="12.5" FontWeight="SemiBold" Margin="0,7,0,0" />
+                                    <TextBlock Text="清除解析缓存" Style="{StaticResource HmCaptionText}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource HmTileButton}" Command="{Binding ReloadNginxCommand}">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE895;" FontFamily="{StaticResource HmIconFont}" FontSize="17" Foreground="#7C3AED" />
+                                    <TextBlock Text="重载 Nginx" FontSize="12.5" FontWeight="SemiBold" Margin="0,7,0,0" />
+                                    <TextBlock Text="先检查再重载" Style="{StaticResource HmCaptionText}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource HmTileButton}" Command="{Binding OpenNginxConfigCommand}">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE943;" FontFamily="{StaticResource HmIconFont}" FontSize="17" Foreground="#D97706" />
+                                    <TextBlock Text="编辑配置" FontSize="12.5" FontWeight="SemiBold" Margin="0,7,0,0" />
+                                    <TextBlock Text="打开 nginx.conf" Style="{StaticResource HmCaptionText}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Tip -->
+            <Border Margin="0,18,0,0" CornerRadius="14" Padding="18,15" Background="#F8FAFC" BorderBrush="#E8EEF5" BorderThickness="1">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="34" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="28" Height="28" CornerRadius="8" Background="#E0F2FE">
+                        <TextBlock Text="&#xE946;" FontFamily="{StaticResource HmIconFont}" FontSize="12" Foreground="#0284C7"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Margin="10,0,16,0" VerticalAlignment="Center" FontSize="12" Foreground="#475569"
+                               Text="保存 hosts 前会自动备份，并刷新 DNS 缓存。修改 Nginx 配置时，工具会先执行 nginx -t，通过后才重载。" TextWrapping="Wrap" />
+                    <Button Grid.Column="2" Content="打开数据目录" Style="{StaticResource HmLinkButton}" Command="{Binding OpenAppDataCommand}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

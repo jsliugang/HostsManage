@@ -1,0 +1,46 @@
+<Application x:Class="HostsManage.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:HostsManage.ViewModels"
+             xmlns:views="clr-namespace:HostsManage.Views"
+             xmlns:converters="clr-namespace:HostsManage.Converters"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml" />
+                <ResourceDictionary Source="Styles/Theme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+            <converters:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVisibility" />
+            <converters:EqualityToVisibilityConverter x:Key="EqualityToVisibility" />
+
+            <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+                <views:DashboardView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:HostsViewModel}">
+                <views:HostsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:NginxViewModel}">
+                <views:NginxView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CertificateViewModel}">
+                <views:CertificateView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PortForwardingViewModel}">
+                <views:PortForwardingView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:NotesViewModel}">
+                <views:NotesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:KnowledgeViewModel}">
+                <views:KnowledgeView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <views:SettingsView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
