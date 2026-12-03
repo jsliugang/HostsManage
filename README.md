@@ -67,11 +67,7 @@
 - 全局异常捕获、操作日志、启动失败日志。
 - UI 基于 HandyControl 主题，Fody 只织入模型层，ViewModel 使用 CommunityToolkit.Mvvm 源生成器。
 
-![Hosts 管理](docs/screenshots/hosts.png)
-
 ![Nginx 站点](docs/screenshots/nginx.png)
-
-![外部配置识别](docs/screenshots/external-configs.png)
 
 ![Nginx 日志设置](docs/screenshots/nginx-log-settings.png)
 
